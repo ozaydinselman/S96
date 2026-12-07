@@ -1,0 +1,24 @@
+name: phone-build
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q SUI-project.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - run: cd SUI && gradle :app:assembleRelease --no-daemon
+      - run: cd SUI && sh flash/build-zip.sh app/build/outputs/apk/release/app-release.apk SUI-flash.zip
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" SUI/SUI-flash.zip --title "S UI build ${{ github.run_number }}" --notes "S UI flash zip"
